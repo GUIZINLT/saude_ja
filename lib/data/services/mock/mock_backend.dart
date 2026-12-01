@@ -1,8 +1,23 @@
 import 'dart:convert';
 import 'dart:math';
 
+import '../../../core/utils/birth_date.dart';
+import '../../../core/utils/documents.dart';
+
 /// Lê um arquivo de `assets/mock/` pelo nome (ex.: `doctors.json`).
 typedef MockAssetLoader = Future<String> Function(String fileName);
+
+/// Banco de dados do backend simulado: guarda o que muda (usuários e
+/// consultas) para não sumir ao fechar o app.
+///
+/// No app, fica no aparelho (localStorage na web); no `tool/mock_server`,
+/// num arquivo JSON. Sem store, tudo fica só na memória (testes).
+abstract interface class MockStore {
+  /// O que foi salvo, ou null se ainda não há nada.
+  Future<String?> read();
+  Future<void> write(String data);
+  Future<void> clear();
+}
 
 /// Resposta simulada: código HTTP + corpo JSON (Map, List ou null).
 class MockResponse {
@@ -21,17 +36,25 @@ class MockResponse {
 /// `MockApiService` dentro do app quanto pelo servidor HTTP em
 /// `tool/mock_server.dart`.
 ///
-/// Os dados vêm dos JSONs de `assets/mock/` e ficam em memória: agendar e
-/// cancelar funcionam, mas tudo volta ao estado inicial ao reiniciar.
+/// Os dados de exemplo vêm dos JSONs de `assets/mock/`. Usuários e
+/// consultas criados ou alterados vão para o [MockStore] (o "banco de
+/// dados"), se houver um: assim, cadastros, agendamentos e edições do
+/// perfil continuam lá depois de fechar o app.
 class MockBackend {
   MockBackend({
     required this._loader,
+    this._store,
     DateTime Function()? clock,
     String Function()? resetCodeGenerator,
   }) : _clock = clock ?? DateTime.now,
        _newResetCode = resetCodeGenerator ?? _randomCode;
 
   final MockAssetLoader _loader;
+  final MockStore? _store;
+
+  /// Versão do formato salvo no [MockStore]. Se mudar, os dados antigos
+  /// são ignorados e o app volta aos dados de exemplo.
+  static const _storeVersion = 1;
   final DateTime Function() _clock;
 
   /// Gera o código de recuperação de senha (fixo nos testes).
@@ -46,11 +69,11 @@ class MockBackend {
       Random.secure().nextInt(1000000).toString().padLeft(6, '0');
 
   Future<void>? _loading;
-  late final List<Map<String, dynamic>> _users;
-  late final List<Map<String, dynamic>> _specialties;
-  late final List<Map<String, dynamic>> _doctors;
-  late final List<Map<String, dynamic>> _schedules;
-  late final List<Map<String, dynamic>> _appointments;
+  late List<Map<String, dynamic>> _users;
+  late List<Map<String, dynamic>> _specialties;
+  late List<Map<String, dynamic>> _doctors;
+  late List<Map<String, dynamic>> _schedules;
+  late List<Map<String, dynamic>> _appointments;
 
   int _tokenSeq = 0;
 
@@ -62,6 +85,8 @@ class MockBackend {
   static final _dateRe = RegExp(r'^\d{4}-\d{2}-\d{2}$');
   static final _timeRe = RegExp(r'^([01]\d|2[0-3]):[0-5]\d$');
   static final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  static const _sexes = ['female', 'male', 'intersex'];
 
   Future<void> _ensureLoaded() => _loading ??= _load();
 
@@ -87,6 +112,56 @@ class MockBackend {
         b['date'] = _resolveDate(b['date'] as String);
       }
     }
+
+    // Usuários e consultas salvos antes substituem os de exemplo.
+    final saved = await _readStore();
+    if (saved != null) {
+      _users = saved.users;
+      _appointments = saved.appointments;
+    }
+  }
+
+  Future<
+    ({
+      List<Map<String, dynamic>> users,
+      List<Map<String, dynamic>> appointments,
+    })?
+  >
+  _readStore() async {
+    final raw = await _store?.read();
+    if (raw == null) return null;
+    try {
+      final db = jsonDecode(raw) as Map<String, dynamic>;
+      if (db['version'] != _storeVersion) return null;
+      List<Map<String, dynamic>> list(Object? v) =>
+          (v! as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+      return (users: list(db['users']), appointments: list(db['appointments']));
+    } catch (_) {
+      // Dado corrompido ou de outro formato: começa dos dados de exemplo.
+      return null;
+    }
+  }
+
+  Future<void> _saveStore() async {
+    final store = _store;
+    if (store == null) return;
+    await store.write(
+      jsonEncode({
+        'version': _storeVersion,
+        'users': _users,
+        'appointments': _appointments,
+      }),
+    );
+  }
+
+  /// Apaga o que foi salvo e volta aos dados de exemplo (Perfil › Modo de
+  /// demonstração).
+  Future<void> resetData() async {
+    await _ensureLoaded();
+    await _store?.clear();
+    _resetCodes.clear();
+    _loading = null;
+    await _ensureLoaded();
   }
 
   static final _relativeDateRe = RegExp(r'^today([+-]\d+)?$');
@@ -120,7 +195,21 @@ class MockBackend {
   }) async {
     await _ensureLoaded();
     _refreshStatuses();
+    final response = _dispatch(method, path, query, body, authorization);
+    // Tudo que não é leitura pode ter mudado os dados: salva no banco.
+    if (method.toUpperCase() != 'GET' && response.isSuccess) {
+      await _saveStore();
+    }
+    return response;
+  }
 
+  MockResponse _dispatch(
+    String method,
+    String path,
+    Map<String, String> query,
+    Object? body,
+    String? authorization,
+  ) {
     final uri = Uri.parse(path);
     final q = {...uri.queryParameters, ...query};
     final segments = uri.pathSegments.where((s) => s.isNotEmpty).toList();
@@ -138,6 +227,8 @@ class MockBackend {
           return _resetPassword(_bodyMap(body));
         case ['users', 'me'] when m == 'GET':
           return _me(_auth(authorization));
+        case ['users', 'me'] when m == 'PATCH':
+          return _updateMe(_auth(authorization), _bodyMap(body));
         case ['specialties'] when m == 'GET':
           return _listSpecialties();
         case ['doctors'] when m == 'GET':
@@ -206,12 +297,21 @@ class MockBackend {
     final phone = _str(body['phone']).replaceAll(RegExp(r'\D'), '');
     final password = _str(body['password']);
     final acceptedTerms = body['acceptedTerms'] == true;
+    final cpf = Documents.digits(_str(body['cpf']));
+    final sex = _str(body['biologicalSex']);
+    final birthDate = _str(body['birthDate']);
+    final birthError = birthDate.isEmpty
+        ? 'Informe a data de nascimento.'
+        : BirthDate.check(BirthDate.parseIso(birthDate), _clock());
 
     final fields = <String, String>{
       if (name.length < 3) 'name': 'Informe o nome completo.',
       if (!_emailRe.hasMatch(email)) 'email': 'E-mail inválido.',
       if (phone.length < 10 || phone.length > 11)
         'phone': 'Telefone deve ter DDD + número (10 ou 11 dígitos).',
+      if (!Documents.isValidCpf(cpf)) 'cpf': 'CPF inválido.',
+      if (!_sexes.contains(sex)) 'biologicalSex': 'Escolha o sexo biológico.',
+      'birthDate': ?birthError,
       if (password.length < 6)
         'password': 'A senha deve ter pelo menos 6 caracteres.',
       if (!acceptedTerms)
@@ -226,6 +326,13 @@ class MockBackend {
         'Já existe uma conta com este e-mail.',
       );
     }
+    if (_users.any((u) => u['cpf'] == cpf)) {
+      throw _HttpError(
+        409,
+        'CPF_ALREADY_IN_USE',
+        'Já existe uma conta com este CPF.',
+      );
+    }
 
     final user = <String, dynamic>{
       'id': _nextId('u', _users),
@@ -234,6 +341,9 @@ class MockBackend {
       'phone': phone,
       'password': password,
       'createdAt': _clock().toIso8601String(),
+      'cpf': cpf,
+      'biologicalSex': sex,
+      'birthDate': birthDate,
     };
     _users.add(user);
     return MockResponse(201, _session(user));
@@ -310,6 +420,85 @@ class MockBackend {
     200,
     _publicUser(_users.firstWhere((u) => u['id'] == userId)),
   );
+
+  /// Altera nome social, e-mail, telefone, plano de saúde, CNS e/ou tipo
+  /// sanguíneo. Só muda o que vier no corpo; nome completo, CPF, sexo
+  /// biológico e data de nascimento não podem ser alterados por aqui.
+  MockResponse _updateMe(String userId, Map<String, dynamic> body) {
+    final user = _users.firstWhere((u) => u['id'] == userId);
+    final fields = <String, String>{};
+
+    String? email;
+    if (body.containsKey('email')) {
+      email = _str(body['email']).trim().toLowerCase();
+      if (!_emailRe.hasMatch(email)) fields['email'] = 'E-mail inválido.';
+    }
+    String? phone;
+    if (body.containsKey('phone')) {
+      phone = _str(body['phone']).replaceAll(RegExp(r'\D'), '');
+      if (phone.length < 10 || phone.length > 11) {
+        fields['phone'] = 'Telefone deve ter DDD + número (10 ou 11 dígitos).';
+      }
+    }
+    String? socialName;
+    final hasSocialName = body.containsKey('socialName');
+    if (hasSocialName) {
+      socialName = _str(body['socialName']).trim();
+      if (socialName.length > 80) {
+        fields['socialName'] = 'O nome social pode ter até 80 caracteres.';
+      } else if (socialName.length == 1) {
+        fields['socialName'] = 'O nome social precisa de 2 letras ou mais.';
+      }
+    }
+    // Nos três abaixo, texto vazio (ou null) remove a informação.
+    String? healthPlan;
+    final hasHealthPlan = body.containsKey('healthPlan');
+    if (hasHealthPlan) {
+      healthPlan = _str(body['healthPlan']);
+      if (healthPlan.length > 60) {
+        fields['healthPlan'] = 'O nome do plano pode ter até 60 caracteres.';
+      }
+    }
+    String? cns;
+    final hasCns = body.containsKey('cns');
+    if (hasCns) {
+      cns = Documents.digits(_str(body['cns']));
+      if (cns.isNotEmpty && !Documents.isValidCns(cns)) {
+        fields['cns'] = 'CNS inválido. Confira os 15 números do cartão do SUS.';
+      }
+    }
+    String? bloodType;
+    final hasBloodType = body.containsKey('bloodType');
+    if (hasBloodType) {
+      bloodType = _str(body['bloodType']).toUpperCase();
+      if (bloodType.isNotEmpty && !Documents.bloodTypes.contains(bloodType)) {
+        fields['bloodType'] = 'Tipo sanguíneo inválido.';
+      }
+    }
+    if (fields.isNotEmpty) throw _validation(fields);
+
+    if (email != null &&
+        _users.any((u) => u['email'] == email && u['id'] != userId)) {
+      throw _HttpError(
+        409,
+        'EMAIL_ALREADY_IN_USE',
+        'Já existe uma conta com este e-mail.',
+      );
+    }
+
+    if (email != null) user['email'] = email;
+    if (phone != null) user['phone'] = phone;
+    // Vazio remove o nome social.
+    if (hasSocialName) {
+      user['socialName'] = socialName!.isEmpty ? null : socialName;
+    }
+    if (hasHealthPlan) {
+      user['healthPlan'] = healthPlan!.isEmpty ? null : healthPlan;
+    }
+    if (hasCns) user['cns'] = cns!.isEmpty ? null : cns;
+    if (hasBloodType) user['bloodType'] = bloodType!.isEmpty ? null : bloodType;
+    return MockResponse(200, _publicUser(user));
+  }
 
   String _auth(String? authorization) {
     const prefix = 'Bearer ';
@@ -699,6 +888,15 @@ class MockBackend {
     'email': u['email'],
     'phone': u['phone'],
     'createdAt': u['createdAt'],
+    // Dados pessoais e de saúde: null enquanto a pessoa não informar
+    // (contas novas do cadastro).
+    'socialName': u['socialName'],
+    'cpf': u['cpf'],
+    'cns': u['cns'],
+    'healthPlan': u['healthPlan'],
+    'biologicalSex': u['biologicalSex'],
+    'birthDate': u['birthDate'],
+    'bloodType': u['bloodType'],
   };
 
   Map<String, dynamic> _publicDoctor(Map<String, dynamic> d) => {

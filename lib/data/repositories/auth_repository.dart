@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/password_reset.dart';
+import '../models/profile_update.dart';
 import '../models/register_request.dart';
 import '../models/user.dart';
 import '../services/api_exception.dart';
@@ -76,6 +77,15 @@ class AuthRepository extends ChangeNotifier {
     required String code,
     required String newPassword,
   }) => _api.resetPassword(email: email, code: code, newPassword: newPassword);
+
+  /// Altera nome social, e-mail e/ou telefone. Lança ApiException (409
+  /// e-mail em uso, 422...).
+  Future<User> updateProfile(ProfileUpdate update) async {
+    final user = await _api.updateProfile(update);
+    _currentUser = user;
+    notifyListeners();
+    return user;
+  }
 
   void logout() {
     _api.logout();

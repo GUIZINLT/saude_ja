@@ -20,6 +20,7 @@ API REST do app SaúdeJá (agendamento de consultas). Esta documentação descre
 | POST | [`/auth/forgot-password`](#post-authforgot-password) | não | Esqueci minha senha |
 | POST | [`/auth/reset-password`](#post-authreset-password) | não | Esqueci minha senha (nova senha) |
 | GET | [`/users/me`](#get-usersme) | **sim** | Abertura do app (restaurar a sessão salva) |
+| PATCH | [`/users/me`](#patch-usersme) | **sim** | Perfil (lápis em nome social, e-mail, telefone, plano, CNS e tipo sanguíneo) |
 | GET | [`/specialties`](#get-specialties) | não | Home, Especialidades |
 | GET | [`/doctors`](#get-doctors) | não | Home (médicos em destaque), lista de médicos, busca |
 | GET | [`/doctors/{id}`](#get-doctorsid) | não | Agendamento (cabeçalho) |
@@ -91,7 +92,14 @@ Entra com e-mail e senha. O e-mail não diferencia maiúsculas de minúsculas.
     "name": "Maria Souza",
     "email": "maria@saudeja.com",
     "phone": "63999990000",
-    "createdAt": "2026-11-01T10:00:00-03:00"
+    "createdAt": "2026-11-01T10:00:00-03:00",
+    "socialName": null,
+    "cpf": "52998224725",
+    "cns": "700123456789002",
+    "healthPlan": "SaúdeJá Essencial",
+    "biologicalSex": "female",
+    "bloodType": "O+",
+    "birthDate": "1990-03-15"
   }
 }
 ```
@@ -117,7 +125,10 @@ Cria a conta do paciente e já devolve a sessão, então o app vai direto para a
   "email": "joao@email.com",
   "phone": "(63) 98888-7777",
   "password": "segredo1",
-  "acceptedTerms": true
+  "acceptedTerms": true,
+  "cpf": "111.444.777-35",
+  "biologicalSex": "male",
+  "birthDate": "1995-06-20"
 }
 ```
 
@@ -128,6 +139,9 @@ Cria a conta do paciente e já devolve a sessão, então o app vai direto para a
 | `phone` | string | DDD + número, 10 ou 11 dígitos. Pontuação é aceita e removida |
 | `password` | string | mínimo 6 caracteres |
 | `acceptedTerms` | boolean | precisa ser `true` |
+| `cpf` | string | CPF válido (dígitos verificadores conferidos) e ainda não cadastrado. Pontuação é aceita e removida |
+| `biologicalSex` | string | `female` (Feminino, mulher) ou `male` (Masculino, homem). A tela de Cadastro oferece essas duas opções |
+| `birthDate` | string | data de nascimento `AAAA-MM-DD` (a tela usa DD/MM/AAAA). Precisa ser uma data real, não pode ser no futuro nem de mais de 130 anos atrás |
 
 **Response `201 Created`**: mesmo formato do login.
 
@@ -139,7 +153,14 @@ Cria a conta do paciente e já devolve a sessão, então o app vai direto para a
     "name": "João Silva",
     "email": "joao@email.com",
     "phone": "63988887777",
-    "createdAt": "2026-11-24T15:20:00.000"
+    "createdAt": "2026-11-24T15:20:00.000",
+    "socialName": null,
+    "cpf": "11144477735",
+    "cns": null,
+    "healthPlan": null,
+    "biologicalSex": "male",
+    "bloodType": null,
+    "birthDate": "1995-06-20"
   }
 }
 ```
@@ -150,6 +171,7 @@ Cria a conta do paciente e já devolve a sessão, então o app vai direto para a
 |---|---|---|
 | 422 | `VALIDATION_ERROR` | um ou mais campos inválidos; `fields` traz cada um |
 | 409 | `EMAIL_ALREADY_IN_USE` | já existe conta com o e-mail |
+| 409 | `CPF_ALREADY_IN_USE` | já existe conta com o CPF |
 
 Exemplo de `422`:
 
@@ -243,9 +265,29 @@ Devolve o usuário dono do token. O app chama esta rota ao abrir, quando há um 
   "name": "Maria Souza",
   "email": "maria@saudeja.com",
   "phone": "63999990000",
-  "createdAt": "2026-11-01T10:00:00-03:00"
+  "createdAt": "2026-11-01T10:00:00-03:00",
+  "socialName": null,
+  "cpf": "52998224725",
+  "cns": "700123456789002",
+  "healthPlan": "SaúdeJá Essencial",
+  "biologicalSex": "female",
+  "bloodType": "O+",
+  "birthDate": "1990-03-15"
 }
 ```
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `name` | string | nome completo (civil) |
+| `socialName` | string \| null | nome social; quando existe, o app usa ele na saudação e no avatar |
+| `cpf` | string \| null | só os 11 dígitos |
+| `cns` | string \| null | Cartão Nacional de Saúde (cartão do SUS), só os 15 dígitos |
+| `healthPlan` | string \| null | nome do plano de saúde; `null` = sem plano (SUS ou particular) |
+| `biologicalSex` | string \| null | `female`, `male` ou `intersex` |
+| `bloodType` | string \| null | tipo sanguíneo com fator Rh: `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+` ou `O-` |
+| `birthDate` | string \| null | data de nascimento, `AAAA-MM-DD`. O app mostra com a idade: "15/03/1990 (36 anos)" |
+
+`cpf`, `biologicalSex` e `birthDate` vêm do cadastro. Os outros dados (nome social, CNS, plano e tipo sanguíneo) são `null` até o paciente informar no Perfil.
 
 **Erros**
 
@@ -253,7 +295,62 @@ Devolve o usuário dono do token. O app chama esta rota ao abrir, quando há um 
 |---|---|---|
 | 401 | `UNAUTHORIZED` | token ausente, inválido ou de um usuário que não existe mais |
 
-> **Token no mock:** o formato é `mock-<idDoUsuario>-<n>`. Como num JWT, o próprio token diz de quem é, então ele continua valendo depois de reiniciar o app, desde que o usuário exista nos dados do mock. Usuários criados pelo cadastro somem quando o app reinicia, e o token deles passa a responder `401`.
+> **Token no mock:** o formato é `mock-<idDoUsuario>-<n>`. Como num JWT, o próprio token diz de quem é, então ele continua valendo depois de reiniciar o app, desde que o usuário exista nos dados do mock. Como cadastros ficam salvos no banco local (veja [Banco de dados do mock](#banco-de-dados-do-mock)), a sessão de quem se cadastrou também continua depois de fechar o navegador.
+
+### PATCH /users/me
+
+Altera os dados que o próprio paciente pode mudar: **nome social, e-mail, telefone, plano de saúde, CNS e tipo sanguíneo**. Só muda o que vier no corpo; nome completo, CPF, sexo biológico e data de nascimento não mudam por aqui.
+
+**Header:** `Authorization: Bearer <token>`
+
+**Request** (todos opcionais)
+
+```json
+{
+  "socialName": "Mari Souza",
+  "email": "maria.souza@saudeja.com",
+  "phone": "(63) 98888-1111",
+  "healthPlan": "Plano Vida",
+  "cns": "898 0011 6006 9818",
+  "bloodType": "AB-"
+}
+```
+
+| Campo | Tipo | Regra |
+|---|---|---|
+| `socialName` | string | até 80 caracteres (mínimo 2). Texto vazio **remove** o nome social |
+| `email` | string | e-mail válido e que não seja de outra conta. Depois de trocar, o login é com o e-mail novo |
+| `phone` | string | DDD + número, 10 ou 11 dígitos. Pontuação é aceita e removida |
+| `healthPlan` | string | até 60 caracteres. Vazio remove (sem plano: SUS ou particular) |
+| `cns` | string | 15 dígitos, começando com 1, 2, 7, 8 ou 9, com o dígito verificador do cartão do SUS conferido. Espaços são aceitos. Vazio remove |
+| `bloodType` | string | `A+`, `A-`, `B+`, `B-`, `AB+`, `AB-`, `O+` ou `O-` (maiúsculas ou minúsculas). Vazio remove |
+
+**Response `200 OK`**: o usuário atualizado, no mesmo formato do `GET /users/me`.
+
+```json
+{
+  "id": "u1",
+  "name": "Maria Souza",
+  "email": "maria.souza@saudeja.com",
+  "phone": "63988881111",
+  "createdAt": "2026-11-01T10:00:00-03:00",
+  "socialName": "Mari Souza",
+  "cpf": "52998224725",
+  "cns": "700123456789002",
+  "healthPlan": "SaúdeJá Essencial",
+  "biologicalSex": "female",
+  "bloodType": "O+",
+  "birthDate": "1990-03-15"
+}
+```
+
+**Erros**
+
+| Status | `code` | Quando |
+|---|---|---|
+| 401 | `UNAUTHORIZED` | sem login |
+| 409 | `EMAIL_ALREADY_IN_USE` | o e-mail já é de outra conta |
+| 422 | `VALIDATION_ERROR` | campos inválidos (`fields.socialName`, `fields.email`, `fields.phone`, `fields.healthPlan`, `fields.cns`, `fields.bloodType`) |
 
 ---
 
@@ -586,17 +683,36 @@ lib/data/services/
   api_service.dart                interface (contrato) usada pelos repositórios
   api_exception.dart              erro { statusCode, code, message, fields }
   mock_api_service.dart           implementação para o app: lê os JSONs + Future.delayed
-  mock/mock_backend.dart          regras do backend simulado (Dart puro)
-tool/mock_server.dart             servidor HTTP opcional com o mesmo mock
+  mock/mock_backend.dart          regras do backend simulado (Dart puro) + interface MockStore
+  mock/prefs_mock_store.dart      banco local do app (localStorage na web)
+tool/mock_server.dart             servidor HTTP opcional com o mesmo mock (banco em tool/mock_db.json)
 test/mock_backend_test.dart       17 testes das rotas e regras
+test/database_and_edit_test.dart  banco local do mock e PATCH /users/me
 ```
 
 ### Como funciona
 
 - `MockBackend` recebe uma "requisição" (método, rota, query, corpo, header `Authorization`) e devolve `statusCode` + corpo JSON, como um servidor faria.
 - `MockApiService` implementa `ApiService`: monta essa requisição, espera `latency` (600 ms por padrão), converte a resposta nos models e lança `ApiException` quando o status é de erro. Depois do login, guarda o token sozinho.
-- Os dados ficam em memória. Agendar e cancelar funcionam durante o uso, mas tudo volta ao conteúdo dos JSONs quando o app reinicia.
+- Os JSONs são os dados iniciais. O que muda (cadastros, consultas, edições do perfil) vai para o banco de dados do mock, descrito abaixo.
 - Para trocar pelo backend real, basta criar um `HttpApiService implements ApiService` (por exemplo com o pacote `http`) e mudar uma linha na injeção de dependência. Repositórios, ViewModels e telas não mudam.
+
+### Banco de dados do mock
+
+Toda requisição que não é `GET` e dá certo salva **usuários e consultas** num documento JSON (`{ "version": 1, "users": [...], "appointments": [...] }`) num `MockStore`:
+
+| Onde roda | Onde fica o banco |
+|---|---|
+| App (Android, iOS) | `SharedPreferences` do aparelho |
+| App na web | `localStorage` do navegador (chave `flutter.saude_ja.mock_db`) |
+| `tool/mock_server.dart` | arquivo `tool/mock_db.json` (fora do Git) |
+| Testes | só na memória |
+
+Ao abrir, o mock carrega os JSONs de exemplo e, se houver banco salvo, usa os usuários e consultas dele. Médicos, especialidades e agendas sempre vêm dos JSONs. Se o banco estiver corrompido ou for de outra versão, é ignorado.
+
+Para voltar aos dados de exemplo: **Perfil › Modo de demonstração › Restaurar dados de exemplo** no app, ou `dart run tool/mock_server.dart --reset` no servidor.
+
+> É um banco de demonstração: a senha fica guardada como texto no aparelho. Um backend real guardaria os dados num banco no servidor, com a senha criptografada (hash).
 
 ### Usuário de teste
 

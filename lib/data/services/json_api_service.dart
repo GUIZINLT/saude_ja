@@ -5,6 +5,7 @@ import '../models/auth_session.dart';
 import '../models/availability.dart';
 import '../models/doctor.dart';
 import '../models/password_reset.dart';
+import '../models/profile_update.dart';
 import '../models/register_request.dart';
 import '../models/specialty.dart';
 import '../models/user.dart';
@@ -76,6 +77,12 @@ abstract class JsonApiService implements ApiService {
 
   @override
   void logout() => _token = null;
+
+  @override
+  Future<User> updateProfile(ProfileUpdate update) async {
+    final body = await send('PATCH', '/users/me', body: update.toJson());
+    return User.fromJson(_object(body));
+  }
 
   @override
   Future<PasswordResetRequest> forgotPassword(String email) async {

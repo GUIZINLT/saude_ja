@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import 'package:saude_ja_design_system/saude_ja_design_system.dart';
 
 import '../../../core/routes/app_routes.dart';
+import '../../../core/theme/theme_mode_button.dart';
+import '../../../core/widgets/load_error_view.dart';
 import '../../../data/models/doctor.dart';
 import '../viewmodels/doctor_details_viewmodel.dart';
 
@@ -42,6 +44,10 @@ class DoctorDetailsView extends StatelessWidget {
           onPressed: () => _goBack(context),
         ),
         title: Text('Médico', style: context.typography.title),
+        actions: const [
+          ThemeModeButton(),
+          SizedBox(width: AppSpacing.sm),
+        ],
       ),
       body: SafeArea(
         child: Center(
@@ -49,7 +55,8 @@ class DoctorDetailsView extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 600),
             child: switch (vm.status) {
               DoctorDetailsStatus.loading => const _DetailsSkeleton(),
-              DoctorDetailsStatus.error => _ErrorState(
+              DoctorDetailsStatus.error => LoadErrorView(
+                error: vm.error,
                 message: vm.errorMessage!,
                 onRetry: vm.doctorId == null ? null : vm.load,
               ),
@@ -218,40 +225,6 @@ class _InfoRow extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  final String message;
-  final Future<void> Function()? onRetry;
-
-  const _ErrorState({required this.message, required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            Icons.person_off_outlined,
-            size: 48,
-            color: context.colors.error,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: context.typography.body,
-          ),
-          if (onRetry != null) ...[
-            const SizedBox(height: AppSpacing.lg),
-            AppButton(label: 'Tentar novamente', onPressed: onRetry),
-          ],
-        ],
-      ),
     );
   }
 }

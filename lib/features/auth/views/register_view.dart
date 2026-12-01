@@ -5,7 +5,10 @@ import 'package:provider/provider.dart';
 import 'package:saude_ja_design_system/saude_ja_design_system.dart';
 
 import '../../../core/routes/app_routes.dart';
+import '../../../core/theme/theme_mode_button.dart';
+import '../../../core/utils/document_formatter.dart';
 import '../../../core/utils/phone_formatter.dart';
+import '../../../data/models/user.dart';
 import '../viewmodels/register_viewmodel.dart';
 import 'widgets/form_error_banner.dart';
 
@@ -40,7 +43,12 @@ class RegisterView extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: const [
+          ThemeModeButton(),
+          SizedBox(width: AppSpacing.sm),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(
@@ -73,6 +81,37 @@ class RegisterView extends StatelessWidget {
                       errorText: vm.nameError,
                       onChanged: vm.setName,
                       enabled: !vm.isLoading,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppTextField(
+                      label: 'CPF',
+                      hint: '000.000.000-00',
+                      prefixIcon: Icons.fingerprint,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [CpfInputFormatter()],
+                      textInputAction: TextInputAction.next,
+                      errorText: vm.cpfError,
+                      onChanged: vm.setCpf,
+                      enabled: !vm.isLoading,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    AppTextField(
+                      label: 'Data de nascimento',
+                      hint: 'DD/MM/AAAA',
+                      prefixIcon: Icons.cake_outlined,
+                      keyboardType: TextInputType.datetime,
+                      inputFormatters: [DateInputFormatter()],
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.birthday],
+                      errorText: vm.birthDateError,
+                      onChanged: vm.setBirthDate,
+                      enabled: !vm.isLoading,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    _SexSelector(
+                      value: vm.biologicalSex,
+                      errorText: vm.biologicalSexError,
+                      onChanged: vm.isLoading ? null : vm.setBiologicalSex,
                     ),
                     const SizedBox(height: AppSpacing.md),
                     AppTextField(
@@ -163,6 +202,78 @@ class RegisterView extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Sexo biológico: Feminino (Mulher) ou Masculino (Homem).
+class _SexSelector extends StatelessWidget {
+  final BiologicalSex? value;
+  final String? errorText;
+  final ValueChanged<BiologicalSex>? onChanged;
+
+  const _SexSelector({
+    required this.value,
+    required this.errorText,
+    required this.onChanged,
+  });
+
+  static const _options = [
+    (BiologicalSex.female, 'Feminino', 'Mulher', Icons.female),
+    (BiologicalSex.male, 'Masculino', 'Homem', Icons.male),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Sexo biológico', style: context.typography.label),
+        const SizedBox(height: AppSpacing.sm),
+        SegmentedButton<BiologicalSex>(
+          emptySelectionAllowed: true,
+          showSelectedIcon: false,
+          segments: [
+            // Duas linhas iguais nas duas opções: "Feminino" e, embaixo,
+            // "(Mulher)". Cabe no celular sem quebrar só uma delas.
+            for (final (sex, label, detail, icon) in _options)
+              ButtonSegment(
+                value: sex,
+                icon: Icon(icon),
+                label: Semantics(
+                  label: '$label ($detail)',
+                  excludeSemantics: true,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(label),
+                      Text('($detail)', style: context.typography.caption),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+          selected: {?value},
+          onSelectionChanged: onChanged == null
+              ? null
+              : (s) {
+                  if (s.isNotEmpty) onChanged!(s.first);
+                },
+        ),
+        if (errorText != null)
+          Padding(
+            padding: const EdgeInsets.only(
+              left: AppSpacing.md,
+              top: AppSpacing.xs,
+            ),
+            child: Text(
+              errorText!,
+              style: context.typography.caption.copyWith(
+                color: context.colors.error,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

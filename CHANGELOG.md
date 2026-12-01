@@ -5,6 +5,45 @@ Todas as mudanças relevantes do SaúdeJá ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+
+- Botão de tema claro/escuro no canto de cima de todas as telas.
+- Tela "Você está sem internet" que cobre o app quando a conexão cai e
+  some sozinha quando ela volta (`connectivity_plus`).
+- Telas "Serviço fora do ar" e "Sem conexão", com "Tentar novamente",
+  quando o servidor cai ou não responde.
+- Modo de demonstração no Perfil (só com o mock) para simular essas falhas.
+- Componentes `AppStatusView`, `AppPressable` e `AppSideNavigation` no
+  design system.
+- Layout para web: em tela larga, menu lateral, especialidades numa linha,
+  próxima consulta ao lado dos médicos e listas em duas colunas.
+- Menu do perfil (avatar no canto de cima): nome, e-mail e plano, com Meu
+  perfil, Minhas consultas, Agendar consulta e Sair.
+- Perfil com nome completo, nome social, CPF, CNS (cartão do SUS), plano
+  de saúde, sexo biológico e tipo sanguíneo. CPF e CNS começam escondidos.
+- Campos `socialName`, `cpf`, `cns`, `healthPlan`, `biologicalSex` e
+  `bloodType` no usuário da API (`null` em contas novas).
+- Edição do perfil: lápis em nome social, e-mail, telefone, plano de
+  saúde, CNS e tipo sanguíneo (`PATCH /users/me`).
+- Cadastro com CPF (dígitos verificadores conferidos, sem repetir conta),
+  data de nascimento e sexo biológico (Feminino ou Masculino). No Perfil,
+  a data de nascimento aparece com a idade, só para leitura.
+- Componente `AppLogo`: o mesmo desenho do ícone do app e do site no
+  Login, no menu lateral, na tela de abertura e no Sample App. Favicon de
+  192 px para a aba ficar nítida.
+- Banco de dados local do mock: cadastros, consultas e edições ficam
+  salvos no aparelho (`localStorage` na web) e no `tool/mock_db.json` do
+  servidor. "Restaurar dados de exemplo" no Modo de demonstração e
+  `--reset` no servidor.
+
+### Alterado
+
+- Botões, cards, dias e horários mais interativos: com o mouse por cima
+  sobem, ganham sombra e borda verde e mostram o cursor de clique; ao
+  toque encolhem, vibram de leve e animam a troca de cor e o carregando.
+
 ## [1.0.1] - 2026-11-26
 
 ### Corrigido
@@ -91,6 +130,7 @@ e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/
   (`AppButton`, `AppTextField`, `AppCard`, `SpecialtyCard`, `DoctorCard`,
   `AppointmentCard`) com Sample App.
 
+[Não lançado]: https://github.com/GUIZINLT/saude_ja/compare/v1.0.1...HEAD
 [1.0.1]: https://github.com/GUIZINLT/saude_ja/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/GUIZINLT/saude_ja/compare/ba424a9...v1.0.0
 [0.3.0]: https://github.com/GUIZINLT/saude_ja/compare/91f416a...ba424a9

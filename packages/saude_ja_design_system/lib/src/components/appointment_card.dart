@@ -4,6 +4,7 @@ import '../tokens/app_colors.dart';
 import '../tokens/app_radius.dart';
 import '../tokens/app_spacing.dart';
 import '../tokens/app_typography.dart';
+import 'app_pressable.dart';
 
 class AppointmentCard extends StatelessWidget {
   final String doctorName;
@@ -29,77 +30,84 @@ class AppointmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      color: context.colors.surface,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        side: BorderSide(color: context.colors.border),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Semantics(
-                label:
-                    'Consulta $status, $date, $time, $doctorName, '
-                    '$specialty',
-                excludeSemantics: true,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.calendar_month,
-                          color: context.colors.primary,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Text(
-                            date,
-                            style: context.typography.body.copyWith(
-                              fontWeight: FontWeight.bold,
+    final radius = BorderRadius.circular(AppRadius.lg);
+    return AppPressable.builder(
+      enabled: onTap != null,
+      borderRadius: radius,
+      builder: (context, hovered) => Card(
+        color: context.colors.surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: hovered ? context.colors.primary : context.colors.border,
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  label:
+                      'Consulta $status, $date, $time, $doctorName, '
+                      '$specialty',
+                  excludeSemantics: true,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_month,
+                            color: context.colors.primary,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              date,
+                              style: context.typography.body.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
-                        ),
-                        _buildStatus(context),
-                      ],
-                    ),
-                    const Divider(height: AppSpacing.lg),
-                    Text(doctorName, style: context.typography.titleSmall),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      specialty,
-                      style: context.typography.body.copyWith(
-                        color: context.colors.textSecondary,
+                          _buildStatus(context),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.ms),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.access_time,
-                          color: context.colors.primary,
-                          size: 18,
+                      const Divider(height: AppSpacing.lg),
+                      Text(doctorName, style: context.typography.titleSmall),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        specialty,
+                        style: context.typography.body.copyWith(
+                          color: context.colors.textSecondary,
                         ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Text(time, style: context.typography.body),
-                      ],
-                    ),
-                  ],
+                      ),
+                      const SizedBox(height: AppSpacing.ms),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.access_time,
+                            color: context.colors.primary,
+                            size: 18,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(time, style: context.typography.body),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              if (footer != null) ...[
-                const Divider(height: AppSpacing.lg),
-                footer!,
+                if (footer != null) ...[
+                  const Divider(height: AppSpacing.lg),
+                  footer!,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

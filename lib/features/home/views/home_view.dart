@@ -5,8 +5,10 @@ import 'package:provider/provider.dart';
 import 'package:saude_ja_design_system/saude_ja_design_system.dart';
 
 import '../../../core/constants/specialty_icons.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/widgets/load_error_view.dart';
 import '../../../data/models/appointment.dart';
 import '../../../data/models/doctor.dart';
 import '../../../data/models/specialty.dart';
@@ -60,7 +62,9 @@ class _HomeViewState extends State<HomeView> {
     return SafeArea(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: BoxConstraints(
+            maxWidth: Responsive.contentWidth(context),
+          ),
           child: RefreshIndicator(
             onRefresh: vm.load,
             child: ListView(
@@ -88,7 +92,11 @@ class _HomeViewState extends State<HomeView> {
                       : null,
                 ),
                 if (vm.isSearching)
-                  _SearchResults(vm: vm, onDoctorTap: (d) => _openDoctor(vm, d))
+                  _SearchResults(
+                    vm: vm,
+                    columns: Responsive.isWide(context) ? 3 : 1,
+                    onDoctorTap: (d) => _openDoctor(vm, d),
+                  )
                 else
                   ..._buildSections(vm),
               ],
@@ -97,6 +105,62 @@ class _HomeViewState extends State<HomeView> {
         ),
       ),
     );
+  }
+
+  /// Tela larga (web): todas as especialidades numa linha, e a próxima
+  /// consulta ao lado dos médicos em destaque (em duas colunas).
+  List<Widget> _buildWideSections(HomeViewModel vm) {
+    return [
+      const _SectionTitle('Especialidades'),
+      AdaptiveGrid(
+        columns: vm.specialties.length.clamp(1, 6),
+        spacing: AppSpacing.ms,
+        children: [
+          for (final s in vm.specialties)
+            SpecialtyCard(
+              title: s.name,
+              icon: SpecialtyIcons.of(s.icon),
+              width: double.infinity,
+              onTap: () => _selectSpecialty(vm, s),
+            ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.sm),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 2,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _SectionTitle('Próxima consulta'),
+                _NextAppointment(
+                  appointment: vm.nextAppointment,
+                  onTap: widget.onOpenAppointments,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            flex: 3,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _SectionTitle('Médicos em destaque'),
+                _DoctorList(
+                  doctors: vm.featuredDoctors,
+                  columns: 2,
+                  onTap: (d) => _openDoctor(vm, d),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: AppSpacing.lg),
+    ];
   }
 
   List<Widget> _buildSections(HomeViewModel vm) {
@@ -123,10 +187,14 @@ class _HomeViewState extends State<HomeView> {
         ];
       case HomeStatus.error:
         return [
-          const SizedBox(height: AppSpacing.xl),
-          _ErrorState(message: vm.errorMessage!, onRetry: vm.load),
+          LoadErrorView(
+            error: vm.error,
+            message: vm.errorMessage!,
+            onRetry: vm.load,
+          ),
         ];
       case HomeStatus.ready:
+        if (Responsive.isWide(context)) return _buildWideSections(vm);
         return [
           const _SectionTitle('Especialidades'),
           // Rolagem horizontal; a altura acompanha o conteúdo dos cards e
@@ -224,10 +292,32 @@ class _DoctorList extends StatelessWidget {
   final List<Doctor> doctors;
   final ValueChanged<Doctor> onTap;
 
-  const _DoctorList({required this.doctors, required this.onTap});
+  /// Colunas da lista (2 ou 3 em tela larga).
+  final int columns;
+
+  const _DoctorList({
+    required this.doctors,
+    required this.onTap,
+    this.columns = 1,
+  });
 
   @override
   Widget build(BuildContext context) {
+    if (columns > 1) {
+      return AdaptiveGrid(
+        columns: columns,
+        spacing: AppSpacing.sm,
+        children: [
+          for (final d in doctors)
+            DoctorCard(
+              name: d.name,
+              specialty: d.specialtyName,
+              rating: d.rating,
+              onTap: () => onTap(d),
+            ),
+        ],
+      );
+    }
     return Column(
       children: [
         for (final d in doctors) ...[
@@ -247,8 +337,13 @@ class _DoctorList extends StatelessWidget {
 class _SearchResults extends StatelessWidget {
   final HomeViewModel vm;
   final ValueChanged<Doctor> onDoctorTap;
+  final int columns;
 
-  const _SearchResults({required this.vm, required this.onDoctorTap});
+  const _SearchResults({
+    required this.vm,
+    required this.onDoctorTap,
+    this.columns = 1,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +364,11 @@ class _SearchResults extends StatelessWidget {
         style: context.typography.subtitle,
       );
     } else {
-      content = _DoctorList(doctors: vm.searchResults, onTap: onDoctorTap);
+      content = _DoctorList(
+        doctors: vm.searchResults,
+        columns: columns,
+        onTap: onDoctorTap,
+      );
     }
 
     return Column(
@@ -281,30 +380,6 @@ class _SearchResults extends StatelessWidget {
               : 'Resultados (${vm.searchResults.length})',
         ),
         content,
-      ],
-    );
-  }
-}
-
-class _ErrorState extends StatelessWidget {
-  final String message;
-  final Future<void> Function() onRetry;
-
-  const _ErrorState({required this.message, required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Icon(Icons.cloud_off_outlined, size: 48, color: context.colors.error),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          message,
-          textAlign: TextAlign.center,
-          style: context.typography.body,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        AppButton(label: 'Tentar novamente', onPressed: onRetry),
       ],
     );
   }

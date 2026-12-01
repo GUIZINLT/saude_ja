@@ -50,3 +50,6 @@ app.*.map.json
 # Relatório dos testes gerado no CI
 test-report.txt
 falhas.txt
+
+# Banco de dados do tool/mock_server.dart
+tool/mock_db.json

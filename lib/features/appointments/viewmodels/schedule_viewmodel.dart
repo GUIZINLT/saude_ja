@@ -50,6 +50,7 @@ class ScheduleViewModel extends ChangeNotifier {
 
   ScheduleStatus _status = ScheduleStatus.loading;
   String? _errorMessage;
+  ApiException? _error;
   Doctor? _doctor;
   List<AvailableDay> _days = const [];
   String? _selectedDate;
@@ -61,6 +62,10 @@ class ScheduleViewModel extends ChangeNotifier {
 
   ScheduleStatus get status => _status;
   String? get errorMessage => _errorMessage;
+
+  /// Erro da API ao carregar (para a tela saber se foi falta de
+  /// conexão ou servidor fora do ar). null em erros de outro tipo.
+  ApiException? get error => _error;
   Doctor? get doctor => _doctor;
   List<AvailableDay> get days => _days;
   String? get selectedDate => _selectedDate;
@@ -91,12 +96,14 @@ class ScheduleViewModel extends ChangeNotifier {
     if (id == null) {
       _status = ScheduleStatus.error;
       _errorMessage = 'Escolha um médico na Home para agendar.';
+      _error = null;
       _notify();
       return;
     }
 
     _status = ScheduleStatus.loading;
     _errorMessage = null;
+    _error = null;
     _notify();
     try {
       final results = await Future.wait([
@@ -109,9 +116,11 @@ class ScheduleViewModel extends ChangeNotifier {
     } on ApiException catch (e) {
       _status = ScheduleStatus.error;
       _errorMessage = e.message;
+      _error = e;
     } catch (_) {
       _status = ScheduleStatus.error;
       _errorMessage = 'Não foi possível carregar os horários.';
+      _error = null;
     }
     _notify();
   }

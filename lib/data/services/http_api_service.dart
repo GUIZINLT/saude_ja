@@ -28,12 +28,6 @@ class HttpApiService extends JsonApiService {
   final Duration timeout;
   final http.Client _client;
 
-  static const _networkError = ApiException(
-    statusCode: 0,
-    code: 'NETWORK_ERROR',
-    message: 'Não foi possível conectar ao servidor. Verifique a conexão.',
-  );
-
   @override
   Future<Object?> send(
     String method,
@@ -62,9 +56,9 @@ class HttpApiService extends JsonApiService {
         await _client.send(request).timeout(timeout),
       ).timeout(timeout);
     } on TimeoutException {
-      throw _networkError;
+      throw const ApiException.network();
     } on http.ClientException {
-      throw _networkError;
+      throw const ApiException.network();
     }
 
     final text = utf8.decode(response.bodyBytes);
@@ -73,6 +67,11 @@ class HttpApiService extends JsonApiService {
       try {
         json = jsonDecode(text);
       } on FormatException {
+        // Resposta que não é JSON: num erro 5xx, é o servidor fora do ar
+        // (ex.: página de erro de um proxy).
+        if (response.statusCode >= 500) {
+          throw ApiException.serverUnavailable(response.statusCode);
+        }
         throw ApiException(
           statusCode: response.statusCode,
           code: 'INVALID_RESPONSE',

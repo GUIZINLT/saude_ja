@@ -6,6 +6,7 @@ import 'package:saude_ja/core/routes/app_routes.dart';
 import 'package:saude_ja/data/repositories/auth_repository.dart';
 import 'package:saude_ja/data/services/mock_api_service.dart';
 import 'package:saude_ja/data/services/session_storage.dart';
+import 'package:saude_ja/features/profile/views/profile_view.dart';
 import 'package:saude_ja/main.dart';
 import 'package:saude_ja_design_system/saude_ja_design_system.dart';
 
@@ -91,8 +92,23 @@ void main() {
 
     // Menu inferior: Perfil > Sair volta para o Login.
     await tapAndSettle(tester, find.text('Perfil'));
-    expect(find.text('maria@saudeja.com'), findsOneWidget);
-    await tapAndSettle(tester, find.text('Sair'));
+    expect(find.text('Dados pessoais'), findsOneWidget);
+    expect(find.text('maria@saudeja.com'), findsWidgets);
+    // "Sair" fica no fim do Perfil: rola até ele.
+    final sair = find.widgetWithText(OutlinedButton, 'Sair');
+    await tester.scrollUntilVisible(
+      sair,
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(ProfileView),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.ensureVisible(sair);
+    await tester.pumpAndSettle();
+    await tapAndSettle(tester, sair);
     expect(find.widgetWithText(FilledButton, 'Entrar'), findsOneWidget);
   });
 
@@ -162,6 +178,11 @@ void main() {
 
     await tester.enterText(field('Nome completo'), 'João Silva');
     await tester.enterText(field('E-mail'), 'joao@email.com');
+    await tester.enterText(field('CPF'), '11144477735');
+    expect(find.text('111.444.777-35'), findsOneWidget);
+    await tester.enterText(field('Data de nascimento'), '20061995');
+    expect(find.text('20/06/1995'), findsOneWidget);
+    await tapAndSettle(tester, find.text('Masculino'));
     await tester.enterText(field('Telefone'), '63988887777');
     await tester.enterText(field('Senha'), 'segredo1');
     await tester.enterText(field('Confirmar senha'), 'segredo1');

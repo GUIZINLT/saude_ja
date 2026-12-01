@@ -74,6 +74,9 @@ void main() {
           'phone': '(63) 98888-7777',
           'password': 'segredo1',
           'acceptedTerms': true,
+          'cpf': '111.444.777-35',
+          'biologicalSex': 'male',
+          'birthDate': '1995-06-20',
         },
       );
       expect(res.statusCode, 201);
@@ -99,10 +102,32 @@ void main() {
           'phone': '63999990000',
           'password': '123456',
           'acceptedTerms': true,
+          'cpf': '390.533.447-05',
+          'biologicalSex': 'female',
+          'birthDate': '1995-06-20',
         },
       );
       expect(res.statusCode, 409);
       expect(error(res)['code'], 'EMAIL_ALREADY_IN_USE');
+    });
+
+    test('cadastro com CPF de outra conta -> 409', () async {
+      final res = await api.handle(
+        'POST',
+        '/auth/register',
+        body: {
+          'name': 'Outra Pessoa',
+          'email': 'outra@email.com',
+          'phone': '63999990000',
+          'password': '123456',
+          'acceptedTerms': true,
+          'cpf': '529.982.247-25', // o da Maria
+          'biologicalSex': 'female',
+          'birthDate': '1995-06-20',
+        },
+      );
+      expect(res.statusCode, 409);
+      expect(error(res)['code'], 'CPF_ALREADY_IN_USE');
     });
 
     test('GET /users/me devolve o dono do token', () async {
@@ -148,12 +173,24 @@ void main() {
           'phone': '123',
           'password': '1',
           'acceptedTerms': false,
+          'cpf': '111.111.111-11',
+          'biologicalSex': 'x',
+          'birthDate': '2030-01-01',
         },
       );
       expect(res.statusCode, 422);
       expect(
         (error(res)['fields'] as Map).keys,
-        containsAll(['name', 'email', 'phone', 'password', 'acceptedTerms']),
+        containsAll([
+          'name',
+          'email',
+          'phone',
+          'password',
+          'acceptedTerms',
+          'cpf',
+          'biologicalSex',
+          'birthDate',
+        ]),
       );
     });
   });

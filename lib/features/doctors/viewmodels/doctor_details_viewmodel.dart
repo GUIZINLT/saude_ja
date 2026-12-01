@@ -18,12 +18,17 @@ class DoctorDetailsViewModel extends ChangeNotifier {
 
   DoctorDetailsStatus _status = DoctorDetailsStatus.loading;
   String? _errorMessage;
+  ApiException? _error;
   Doctor? _doctor;
   List<AvailableDay> _days = const [];
   bool _disposed = false;
 
   DoctorDetailsStatus get status => _status;
   String? get errorMessage => _errorMessage;
+
+  /// Erro da API ao carregar (para a tela saber se foi falta de
+  /// conexão ou servidor fora do ar). null em erros de outro tipo.
+  ApiException? get error => _error;
   Doctor? get doctor => _doctor;
 
   /// Dias da semana em que o médico atende, na ordem: "Seg, Qua, Sex".
@@ -50,12 +55,14 @@ class DoctorDetailsViewModel extends ChangeNotifier {
     if (id == null) {
       _status = DoctorDetailsStatus.error;
       _errorMessage = 'Escolha um médico na Home.';
+      _error = null;
       _notify();
       return;
     }
 
     _status = DoctorDetailsStatus.loading;
     _errorMessage = null;
+    _error = null;
     _notify();
     try {
       final results = await Future.wait([
@@ -70,9 +77,11 @@ class DoctorDetailsViewModel extends ChangeNotifier {
     } on ApiException catch (e) {
       _status = DoctorDetailsStatus.error;
       _errorMessage = e.message;
+      _error = e;
     } catch (_) {
       _status = DoctorDetailsStatus.error;
       _errorMessage = 'Não foi possível carregar o médico.';
+      _error = null;
     }
     _notify();
   }

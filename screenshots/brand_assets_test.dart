@@ -71,24 +71,24 @@ void main() {
     );
   });
 
-  // Tela de abertura: escudo verde num círculo verde-claro, como o logo
-  // da tela de Login.
+  // Tela de abertura: o ícone (quadrado verde com o escudo branco, cantos
+  // arredondados), igual ao AppLogo da tela de Login.
   testWidgets('splash', (tester) async {
     await render(
       tester,
       'splash',
       Center(
         child: Container(
-          width: _size * 0.6,
-          height: _size * 0.6,
+          width: _size * 0.5,
+          height: _size * 0.5,
           decoration: BoxDecoration(
-            color: AppColors.light.secondary.withValues(alpha: 0.2),
-            shape: BoxShape.circle,
+            color: AppColors.light.primary,
+            borderRadius: BorderRadius.circular(_size * 0.5 * 0.24),
           ),
           child: Icon(
             Icons.health_and_safety_outlined,
-            size: _size * 0.33,
-            color: AppColors.light.primary,
+            size: _size * 0.5 * 0.62,
+            color: AppColors.light.onPrimary,
           ),
         ),
       ),

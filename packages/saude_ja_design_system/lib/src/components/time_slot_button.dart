@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../tokens/app_colors.dart';
 import '../tokens/app_radius.dart';
 import '../tokens/app_typography.dart';
+import 'app_pressable.dart';
 
 /// Botão de horário da grade de agendamento.
 ///
@@ -47,26 +48,39 @@ class TimeSlotButton extends StatelessWidget {
       enabled: available,
       label: available ? 'Horário $time' : 'Horário $time indisponível',
       excludeSemantics: true,
-      child: Material(
-        color: background,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          side: BorderSide(color: border),
-        ),
-        child: InkWell(
-          onTap: available ? onTap : null,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          // Altura mínima de 44; cresce com a fonte do aparelho.
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Center(
-              child: Text(
-                time,
-                style: context.typography.titleSmall.copyWith(
-                  color: foreground,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                  decoration: available ? null : TextDecoration.lineThrough,
-                  decorationColor: foreground,
+      // Encolhe ao toque e anima a troca de cor ao selecionar.
+      child: AppPressable.builder(
+        enabled: available,
+        hoverLift: 2,
+        // Com o mouse por cima, a borda fica verde.
+        builder: (context, hovered) => AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          decoration: BoxDecoration(
+            color: background,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(
+              color: hovered && !selected ? context.colors.primary : border,
+            ),
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: available ? onTap : null,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              // Altura mínima de 44; cresce com a fonte do aparelho.
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Center(
+                  child: Text(
+                    time,
+                    style: context.typography.titleSmall.copyWith(
+                      color: foreground,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      decoration: available ? null : TextDecoration.lineThrough,
+                      decorationColor: foreground,
+                    ),
+                  ),
                 ),
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:saude_ja_design_system/saude_ja_design_system.dart';
 
+import '../../../core/theme/theme_mode_button.dart';
 import '../viewmodels/forgot_password_viewmodel.dart';
 import 'widgets/form_error_banner.dart';
 
@@ -33,7 +34,12 @@ class ForgotPasswordView extends StatelessWidget {
     final vm = context.watch<ForgotPasswordViewModel>();
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: const [
+          ThemeModeButton(),
+          SizedBox(width: AppSpacing.sm),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(

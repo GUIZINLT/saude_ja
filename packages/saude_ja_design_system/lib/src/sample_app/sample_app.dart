@@ -4,7 +4,10 @@ import '../components/app_bottom_navigation.dart';
 import '../components/app_button.dart';
 import '../components/app_card.dart';
 import '../components/app_dialog.dart';
+import '../components/app_logo.dart';
+import '../components/app_side_navigation.dart';
 import '../components/app_skeleton.dart';
+import '../components/app_status_view.dart';
 import '../components/app_text_field.dart';
 import '../components/appointment_card.dart';
 import '../components/date_chip.dart';
@@ -12,6 +15,7 @@ import '../components/doctor_card.dart';
 import '../components/specialty_card.dart';
 import '../components/time_slot_button.dart';
 import '../tokens/app_colors.dart';
+import '../tokens/app_radius.dart';
 import '../tokens/app_spacing.dart';
 import '../tokens/app_typography.dart';
 
@@ -93,6 +97,9 @@ class _SampleAppState extends State<SampleApp> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const SizedBox(height: AppSpacing.md),
+                // AppLogo: o mesmo desenho do ícone do app e do site.
+                const AppLogo(size: 56),
+                const SizedBox(height: AppSpacing.md),
                 Text(
                   'Bem-vindo ao SaúdeJá!',
                   style: context.typography.heading,
@@ -109,6 +116,22 @@ class _SampleAppState extends State<SampleApp> {
                 ..._cards(),
                 ..._scheduling(),
                 ..._dialogs(),
+                const _Section('Telas de estado'),
+                Text(
+                  'AppStatusView: erro, sem conexão ou lista vazia, com ação',
+                  style: context.typography.caption,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                AppCard(
+                  child: AppStatusView(
+                    icon: Icons.cloud_off_outlined,
+                    iconColor: context.colors.error,
+                    title: 'Serviço fora do ar',
+                    message: 'Tente de novo em alguns minutos.',
+                    actionLabel: 'Tentar novamente',
+                    onAction: () => _toast('Tentando de novo...'),
+                  ),
+                ),
                 const _Section('Carregando'),
                 Text(
                   'AppSkeleton e SkeletonCard: brilho animado no formato do conteúdo',
@@ -120,6 +143,27 @@ class _SampleAppState extends State<SampleApp> {
                 Text(
                   'AppBottomNavigation: o menu no rodapé desta tela.',
                   style: context.typography.body,
+                ),
+                const _Section('Menu lateral'),
+                Text(
+                  'AppSideNavigation: o mesmo menu em tela larga (web)',
+                  style: context.typography.caption,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  child: SizedBox(
+                    height: 340,
+                    child: Row(
+                      children: [
+                        AppSideNavigation(
+                          items: _navItems,
+                          currentIndex: _navIndex,
+                          onTap: (i) => setState(() => _navIndex = i),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
               ],
@@ -167,6 +211,11 @@ class _SampleAppState extends State<SampleApp> {
 
   List<Widget> _buttons() => [
     const _Section('Botões'),
+    Text(
+      'Encolhem um pouco ao toque (AppPressable) e vibram de leve',
+      style: context.typography.caption,
+    ),
+    const SizedBox(height: AppSpacing.sm),
     AppButton(
       label: 'Agendar consulta',
       icon: Icons.calendar_month,

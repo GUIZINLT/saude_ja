@@ -5,6 +5,14 @@
     "email": "maria@saudeja.com",
     "phone": "63999990000",
     "password": "123456",
-    "createdAt": "2026-11-01T10:00:00-03:00"
+    "createdAt": "2026-11-01T10:00:00-03:00",
+    "socialName": null,
+    "cpf": "52998224725",
+    "cns": "700123456789002",
+    "healthPlan": "SaúdeJá Essencial",
+    "biologicalSex": "female",
+    "birthDate": "1990-03-15",
+    "birthDate": "1990-03-15",
+    "bloodType": "O+"
   }
 ]

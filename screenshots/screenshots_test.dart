@@ -11,8 +11,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:saude_ja/core/network/connectivity_service.dart';
 import 'package:saude_ja/core/routes/app_routes.dart';
 import 'package:saude_ja/core/theme/theme_controller.dart';
+import 'package:saude_ja/data/services/mock_api_service.dart';
 import 'package:saude_ja/main.dart';
 import 'package:saude_ja_design_system/saude_ja_design_system.dart';
 
@@ -31,13 +33,18 @@ void main() {
     WidgetTester tester, {
     String? route,
     ThemeMode themeMode = ThemeMode.light,
+    MockApiService? api,
+    ConnectivityService? connectivity,
+    Size size = _phone,
+    double pixelRatio = _pixelRatio,
   }) async {
-    tester.view.physicalSize = _phone * _pixelRatio;
-    tester.view.devicePixelRatio = _pixelRatio;
+    tester.view.physicalSize = size * pixelRatio;
+    tester.view.devicePixelRatio = pixelRatio;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       SaudeJaApp(
-        api: createTestApi(),
+        api: api ?? createTestApi(),
+        connectivity: connectivity,
         themeController: ThemeController()..setMode(themeMode),
         initialRoute: route ?? AppRoutes.initial,
       ),
@@ -54,8 +61,19 @@ void main() {
   Future<void> login(
     WidgetTester tester, {
     ThemeMode themeMode = ThemeMode.light,
+    MockApiService? api,
+    ConnectivityService? connectivity,
+    Size size = _phone,
+    double pixelRatio = _pixelRatio,
   }) async {
-    await open(tester, themeMode: themeMode);
+    await open(
+      tester,
+      themeMode: themeMode,
+      api: api,
+      connectivity: connectivity,
+      size: size,
+      pixelRatio: pixelRatio,
+    );
     await tester.enterText(
       find.widgetWithText(TextFormField, 'E-mail'),
       'maria@saudeja.com',
@@ -164,6 +182,55 @@ void main() {
     await shoot(tester, '08_perfil');
   });
 
+  testWidgets('16 servidor fora do ar', (tester) async {
+    final api = createTestApi();
+    await login(tester, api: api);
+    api.failure = MockFailure.server;
+    await tap(tester, find.text('Consultas'));
+    await shoot(tester, '16_servidor_fora');
+  });
+
+  testWidgets('17 sem internet', (tester) async {
+    final network = SimulatedConnectivityService();
+    await login(tester, connectivity: network);
+    network.setOnline(false);
+    await shoot(tester, '17_sem_internet');
+  });
+
+  testWidgets('18 menu do perfil', (tester) async {
+    await login(tester);
+    await tap(tester, find.byTooltip('Menu do perfil'));
+    await shoot(tester, '18_menu_perfil');
+  });
+
+  testWidgets('21 editar perfil', (tester) async {
+    await login(tester);
+    await tap(tester, find.text('Perfil'));
+    await tap(tester, find.byTooltip('Editar Nome social'));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(Dialog),
+        matching: find.byType(TextField),
+      ),
+      'Mari Souza',
+    );
+    await shoot(tester, '21_editar_perfil');
+  });
+
+  // Telas da web: notebook de 1366 x 768.
+  const web = Size(1366, 768);
+
+  testWidgets('19 web home', (tester) async {
+    await login(tester, size: web, pixelRatio: 1);
+    await shoot(tester, '19_web_home');
+  });
+
+  testWidgets('20 web perfil', (tester) async {
+    await login(tester, size: web, pixelRatio: 1);
+    await tap(tester, find.text('Perfil').first);
+    await shoot(tester, '20_web_perfil');
+  });
+
   // O Sample App tem um skeleton animado; com "reduzir animações" ele fica
   // parado e o print sai sempre igual.
   void stillAnimations(WidgetTester tester) {
@@ -182,7 +249,7 @@ void main() {
     // Tela bem alta para caber o Sample App inteiro numa imagem só.
     stillAnimations(tester);
     await open(tester, route: AppRoutes.designSystem);
-    tester.view.physicalSize = const Size(390, 3150) * _pixelRatio;
+    tester.view.physicalSize = const Size(390, 4300) * _pixelRatio;
     await tester.pumpAndSettle();
     await shoot(tester, '10_design_system_completo');
   });

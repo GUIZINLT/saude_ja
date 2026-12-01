@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:saude_ja_design_system/saude_ja_design_system.dart';
 
 import '../../../core/routes/app_routes.dart';
+import '../../../core/theme/theme_mode_button.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/widgets/load_error_view.dart';
 import '../../../data/models/appointment.dart';
 import '../../../data/models/availability.dart';
 import '../../../data/models/doctor.dart';
@@ -79,6 +81,7 @@ class ScheduleView extends StatelessWidget {
                           style: context.typography.heading,
                         ),
                       ),
+                      const ThemeModeButton(),
                     ],
                   ),
                 ),
@@ -133,32 +136,20 @@ class ScheduleView extends StatelessWidget {
           ),
         );
       case ScheduleStatus.error:
-        return Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.event_busy_outlined,
-                size: 48,
-                color: context.colors.error,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                vm.errorMessage!,
-                textAlign: TextAlign.center,
-                style: context.typography.body,
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              if (vm.doctorId != null)
-                AppButton(label: 'Tentar novamente', onPressed: vm.load)
-              else
-                AppButton(
-                  label: 'Ir para a Home',
-                  onPressed: () => _goBack(context),
-                ),
-            ],
-          ),
+        if (vm.doctorId == null) {
+          return AppStatusView(
+            icon: Icons.event_busy_outlined,
+            title: 'Nenhum médico escolhido',
+            message: vm.errorMessage!,
+            actionLabel: 'Ir para a Home',
+            actionIcon: Icons.home_outlined,
+            onAction: () => _goBack(context),
+          );
+        }
+        return LoadErrorView(
+          error: vm.error,
+          message: vm.errorMessage!,
+          onRetry: vm.load,
         );
       case ScheduleStatus.ready:
         return Column(

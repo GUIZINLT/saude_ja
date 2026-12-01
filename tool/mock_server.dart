@@ -5,6 +5,10 @@
 //
 //   dart run tool/mock_server.dart            (porta 8080)
 //   dart run tool/mock_server.dart --port 3000
+//   dart run tool/mock_server.dart --reset    (apaga o banco e recomeça)
+//
+// Usuários e consultas criados ou alterados ficam salvos em
+// tool/mock_db.json (fora do Git), então continuam lá ao reiniciar.
 //
 // Rode na raiz do projeto (onde está a pasta assets/).
 import 'dart:convert';
@@ -18,8 +22,12 @@ Future<void> main(List<String> args) async {
       ? int.parse(args[portIndex + 1])
       : 8080;
 
+  final store = _FileMockStore(File('tool/mock_db.json'));
+  if (args.contains('--reset')) await store.clear();
+
   final backend = MockBackend(
     loader: (file) => File('assets/mock/$file').readAsString(),
+    store: store,
   );
 
   final server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
@@ -72,5 +80,24 @@ Future<void> main(List<String> args) async {
     res.headers.contentType = ContentType.json;
     res.write(jsonEncode(result.body));
     await res.close();
+  }
+}
+
+/// Banco de dados do servidor: um arquivo JSON.
+class _FileMockStore implements MockStore {
+  _FileMockStore(this._file);
+
+  final File _file;
+
+  @override
+  Future<String?> read() async =>
+      await _file.exists() ? _file.readAsString() : null;
+
+  @override
+  Future<void> write(String data) => _file.writeAsString(data, flush: true);
+
+  @override
+  Future<void> clear() async {
+    if (await _file.exists()) await _file.delete();
   }
 }

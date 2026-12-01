@@ -28,22 +28,40 @@ Antes do código, as telas principais foram prototipadas com a identidade visual
 | <img src="docs/screenshots/06_consultas.png" width="240"> | <img src="docs/screenshots/07_historico.png" width="240"> | <img src="docs/screenshots/08_perfil.png" width="240"> |
 | **Esqueci minha senha** | **Home (tema escuro)** | **Agendamento (tema escuro)** |
 | <img src="docs/screenshots/14_esqueci_senha.png" width="240"> | <img src="docs/screenshots/12_home_escuro.png" width="240"> | <img src="docs/screenshots/13_agendamento_escuro.png" width="240"> |
+| **Servidor fora do ar** | **Sem internet** | **Menu do perfil** |
+| <img src="docs/screenshots/16_servidor_fora.png" width="240"> | <img src="docs/screenshots/17_sem_internet.png" width="240"> | <img src="docs/screenshots/18_menu_perfil.png" width="240"> |
+| **Editar o perfil** | | |
+| <img src="docs/screenshots/21_editar_perfil.png" width="240"> | | |
+
+### Na web
+
+Em tela larga (a partir de 900 px), o menu inferior vira um menu lateral e o conteúdo usa a largura da tela: especialidades numa linha só, próxima consulta ao lado dos médicos e listas em duas colunas.
+
+<img src="docs/screenshots/19_web_home.png" width="720">
+
+<img src="docs/screenshots/20_web_perfil.png" width="720">
 
 ## Funcionalidades
 
-- **Login e cadastro**, com validação dos campos, máscara de telefone e mensagens de erro da API (e-mail já cadastrado, senha incorreta).
+- **Login e cadastro**, com validação dos campos, máscaras de telefone e CPF, CPF com dígitos verificadores conferidos, data de nascimento (DD/MM/AAAA, não pode ser no futuro), sexo biológico (Feminino ou Masculino) e mensagens de erro da API (e-mail ou CPF já cadastrado, senha incorreta).
 - **Esqueci minha senha**: código de 6 dígitos (válido por 15 minutos e de uso único) para criar uma nova senha.
 - **Home**: saudação, busca de médico ou especialidade, especialidades, próxima consulta e médicos em destaque.
 - **Detalhes do médico**: CRM, nota, avaliações, dias de atendimento e próximo horário livre.
 - **Agendamento**: próximos dias de atendimento do médico e horários livres, ocupados ou bloqueados. Se o horário for ocupado antes da confirmação, a grade se atualiza.
 - **Consultas**: consultas confirmadas, com **remarcar** (troca data e horário numa operação só) e cancelar (após confirmação).
 - **Histórico**: consultas realizadas e canceladas.
-- **Perfil**: dados do paciente, escolha do tema e saída da conta.
-- **Tema escuro**: segue o sistema ou é escolhido no Perfil (Sistema, Claro ou Escuro); a escolha fica salva.
+- **Perfil**: dados pessoais (nome completo, nome social, data de nascimento com a idade, CPF, e-mail e telefone) e de saúde (CNS do SUS, plano de saúde, sexo biológico e tipo sanguíneo), escolha do tema e saída da conta. CPF e CNS aparecem escondidos (•••.982.247-••) e um toque no olho mostra o número inteiro.
+- **Editar o perfil**: lápis ao lado de nome social, e-mail, telefone, plano de saúde, CNS e tipo sanguíneo (escolhido em botões), com validação (inclusive do dígito do cartão do SUS) e aviso de e-mail já usado por outra conta (`PATCH /users/me`). O nome social passa a aparecer na saudação e no avatar.
+- **Menu do perfil**: o avatar com as iniciais, no canto de cima, mostra nome, e-mail e plano e leva para Meu perfil, Minhas consultas, Agendar consulta e Sair.
+- **Web**: menu lateral e telas em colunas em tela larga; com o mouse por cima, cards sobem, ganham sombra e borda verde e o cursor vira a mãozinha.
+- **Tema escuro**: segue o sistema ou é escolhido no Perfil (Sistema, Claro ou Escuro); a escolha fica salva. O botão de sol/lua no canto de cima de todas as telas troca entre claro e escuro com um toque.
+- **Botões interativos**: botões, cards, dias e horários reagem ao mouse e encolhem um pouco ao toque, com vibração leve, transição animada para o carregando e cor animada ao escolher (sem animação se o aparelho pedir menos animações).
+- **Falhas de conexão**: se a internet cai, uma tela "Você está sem internet" cobre o app e some sozinha quando a conexão volta. Se o servidor cai ou não responde, cada tela mostra "Serviço fora do ar" ou "Sem conexão", com o botão "Tentar novamente".
+- **Modo de demonstração** (só com o mock): no Perfil, simula servidor fora do ar ou falta de internet, para mostrar essas telas sem desligar nada, e restaura os dados de exemplo.
 - **Acessibilidade**: contraste mínimo de 4,5:1 nos dois temas, áreas de toque de 48×48, todos os botões com nome para leitores de tela, cards lidos como uma frase ("Dra. Helena Ribeiro, Cardiologia, nota 4,9"), telas que se adaptam à fonte aumentada e textos do Flutter em português.
 - **Sessão salva**: ao reabrir o app (ou recarregar a página na web), o paciente continua logado.
 - **Carregamento animado** (skeleton) no formato do conteúdo; fica parado se o aparelho pedir menos animações.
-- **Ícone e tela de abertura** próprios, gerados a partir do design system.
+- **Ícone e tela de abertura** próprios, gerados a partir do design system. O mesmo desenho (escudo branco num quadrado verde) está no ícone do app, no favicon do site, na tela de abertura, no Login, no menu lateral e no topo deste README (componente `AppLogo`).
 - Roda em **Android, iOS e web**.
 
 ## Arquitetura (MVVM)
@@ -74,7 +92,7 @@ View (tela)  ──lê estado / chama ações──▶  ViewModel (ChangeNotifie
 
 ```
 lib/
-├── core/              rotas, escolha do tema, validações e formatação
+├── core/              rotas, tema, layout responsivo, conexão, telas de erro, menu do perfil, validações e formatação
 ├── data/
 │   ├── models/        User, Doctor, Specialty, Appointment, ...
 │   ├── repositories/  AuthRepository, CatalogRepository, AppointmentRepository
@@ -119,7 +137,11 @@ Cores, tipografia, espaçamentos e arredondamentos são tokens (`AppColors`, `Ap
 | `DateChip` | Dia no seletor de datas |
 | `TimeSlotButton` | Horário livre, ocupado ou escolhido |
 | `AppDialog` | Aviso e confirmação (inclusive de ação destrutiva) |
+| `AppStatusView` | Tela de estado (erro, sem conexão, vazio) com ação |
+| `AppPressable` | Efeito de mouse (sobe, sombra, cursor de clique) e de toque (encolhe) usado pelos botões e cards |
 | `AppBottomNavigation` | Menu inferior |
+| `AppSideNavigation` | Menu lateral para tela larga (web) |
+| `AppLogo` | Marca do SaúdeJá, igual ao ícone do app e do site |
 
 O **Sample App** mostra os tokens e todos os componentes, cada um nos seus estados. Dá para escolher dia e horário e abrir os diálogos. Ele abre pelo app (`flutter run -t lib/main_design_system.dart`) ou sozinho, pelo exemplo do pacote (`cd packages/saude_ja_design_system/example` e `flutter run`).
 
@@ -133,7 +155,8 @@ O **Sample App** mostra os tokens e todos os componentes, cada um nos seus estad
 ## API e mock do backend
 
 - A documentação completa, com rotas, requests, responses e códigos de status, está em **[docs/API.md](docs/API.md)**.
-- Os dados iniciais ficam em `assets/mock/*.json`. Agendar e cancelar funcionam durante o uso, e tudo volta ao estado inicial quando o app reinicia. As datas de exemplo são relativas ao dia de hoje, então a próxima consulta da Maria está sempre no futuro.
+- Os dados iniciais ficam em `assets/mock/*.json`. As datas de exemplo são relativas ao dia de hoje, então a próxima consulta da Maria está sempre no futuro.
+- **Banco de dados local:** cadastros, consultas e edições do perfil ficam salvos no aparelho (no `localStorage` do navegador, na web) e continuam lá depois de fechar o app ou o navegador. No `mock_server`, ficam em `tool/mock_db.json`. Para recomeçar: Perfil › Modo de demonstração › **Restaurar dados de exemplo** (detalhes em [docs/API.md](docs/API.md#banco-de-dados-do-mock)).
 - O mesmo mock pode rodar como **servidor HTTP** (`http://localhost:8080`):
 
 ```powershell
@@ -188,9 +211,13 @@ flutter analyze
 flutter test
 ```
 
-São **120 testes**: 95 no app, com **cobertura de 91%**, e 25 no design system.
+São **161 testes**: 131 no app, com **cobertura de 92%**, e 30 no design system.
 
-- **Regras do mock** e da API HTTP (requisições, erros, falta de rede, recuperação de senha).
+- **Regras do mock** e da API HTTP (requisições, erros, falta de rede, servidor fora do ar, recuperação de senha).
+- **Banco de dados e edição** ([test/database_and_edit_test.dart](test/database_and_edit_test.dart)): cadastro e consulta continuam depois de "reabrir" o app, restaurar os dados de exemplo, banco corrompido ignorado, regras do `PATCH /users/me` (409, 422, 401) e a edição pelo lápis no Perfil.
+- **Perfil e layout** ([test/profile_and_layout_test.dart](test/profile_and_layout_test.dart)): dados pessoais e de saúde (CPF e CNS escondidos e revelados), menu do perfil, menu lateral e grade de especialidades em tela larga.
+- **Interação** (no pacote): mouse por cima muda a borda e sobe o card, sem efeito quando o card não é clicável; pressionar encolhe o botão.
+- **Falhas de conexão e tema** ([test/connection_and_theme_test.dart](test/connection_and_theme_test.dart)): telas "Serviço fora do ar" e "Sem conexão" com "Tentar novamente", a tela "sem internet" aparecendo e sumindo, o modo de demonstração e o botão de tema.
 - **ViewModels**: login, cadastro, esqueci minha senha, sessão salva, Home, detalhes do médico, agendamento, remarcação, consultas e histórico.
 - **Fluxos completos nas telas**: do login até agendar, remarcar e cancelar; trocar a senha e entrar com a nova.
 - **Acessibilidade** ([test/accessibility_test.dart](test/accessibility_test.dart)): diretrizes do Flutter (área de toque, botões com nome e contraste) nas telas principais, nos dois temas, e as telas com a fonte em 200% sem nada estourando. No pacote, um teste confere o contraste de todas as combinações de texto e fundo das duas paletas.
@@ -243,7 +270,8 @@ dart run flutter_native_splash:create
 
 - Flutter e Dart
 - `provider` (ChangeNotifier) para MVVM
-- `shared_preferences` para salvar a sessão
+- `shared_preferences` para salvar a sessão e o banco de dados local do mock
+- `connectivity_plus` para saber se a internet caiu
 - `http` para a API pela rede
 - `flutter_localizations` para os textos do Flutter em português
 - `flutter_launcher_icons` e `flutter_native_splash` para ícone e tela de abertura

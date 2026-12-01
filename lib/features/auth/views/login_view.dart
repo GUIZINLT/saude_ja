@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:saude_ja_design_system/saude_ja_design_system.dart';
 
 import '../../../core/routes/app_routes.dart';
+import '../../../core/theme/theme_mode_button.dart';
 import '../viewmodels/login_viewmodel.dart';
 import 'widgets/form_error_banner.dart';
 
@@ -24,6 +25,12 @@ class LoginView extends StatelessWidget {
     final vm = context.watch<LoginViewModel>();
 
     return Scaffold(
+      appBar: AppBar(
+        actions: const [
+          ThemeModeButton(),
+          SizedBox(width: AppSpacing.sm),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -124,19 +131,8 @@ class _Logo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
-          width: 88,
-          height: 88,
-          decoration: BoxDecoration(
-            color: context.colors.secondary.withValues(alpha: 0.2),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.health_and_safety_outlined,
-            color: context.colors.primary,
-            size: 48,
-          ),
-        ),
+        // Mesmo desenho do ícone do app e do site.
+        const AppLogo(size: 88),
         const SizedBox(height: AppSpacing.md),
         Text(
           'SaúdeJá',

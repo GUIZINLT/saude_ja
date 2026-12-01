@@ -3,6 +3,7 @@ import '../models/auth_session.dart';
 import '../models/availability.dart';
 import '../models/doctor.dart';
 import '../models/password_reset.dart';
+import '../models/profile_update.dart';
 import '../models/register_request.dart';
 import '../models/specialty.dart';
 import '../models/user.dart';
@@ -29,6 +30,10 @@ abstract interface class ApiService {
 
   /// Descarta o token guardado (sem chamada à API).
   void logout();
+
+  /// PATCH /users/me: altera nome social, e-mail e/ou telefone e devolve
+  /// o usuário atualizado (requer login).
+  Future<User> updateProfile(ProfileUpdate update);
 
   /// POST /auth/forgot-password: pede um código para trocar a senha.
   Future<PasswordResetRequest> forgotPassword(String email);

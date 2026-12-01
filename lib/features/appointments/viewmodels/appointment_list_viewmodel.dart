@@ -15,11 +15,16 @@ abstract class AppointmentListViewModel extends ChangeNotifier {
 
   AppointmentListStatus _status = AppointmentListStatus.loading;
   String? _errorMessage;
+  ApiException? _error;
   List<Appointment> _items = const [];
   bool _disposed = false;
 
   AppointmentListStatus get status => _status;
   String? get errorMessage => _errorMessage;
+
+  /// Erro da API ao carregar (para a tela saber se foi falta de
+  /// conexão ou servidor fora do ar). null em erros de outro tipo.
+  ApiException? get error => _error;
   List<Appointment> get items => _items;
   bool get isEmpty => _items.isEmpty;
 
@@ -33,18 +38,22 @@ abstract class AppointmentListViewModel extends ChangeNotifier {
     if (_status != AppointmentListStatus.ready) {
       _status = AppointmentListStatus.loading;
       _errorMessage = null;
+      _error = null;
       notify();
     }
     try {
       _items = await fetch();
       _status = AppointmentListStatus.ready;
       _errorMessage = null;
+      _error = null;
     } on ApiException catch (e) {
       _status = AppointmentListStatus.error;
       _errorMessage = e.message;
+      _error = e;
     } catch (_) {
       _status = AppointmentListStatus.error;
       _errorMessage = 'Não foi possível carregar as consultas.';
+      _error = null;
     }
     notify();
   }

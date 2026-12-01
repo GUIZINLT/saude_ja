@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:saude_ja_design_system/saude_ja_design_system.dart';
 
+import '../../../../core/layout/responsive.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/widgets/load_error_view.dart';
 import '../../../../data/models/appointment.dart';
 import '../../viewmodels/appointment_list_viewmodel.dart';
 
@@ -38,7 +40,9 @@ class AppointmentListBody extends StatelessWidget {
     return SafeArea(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
+          constraints: BoxConstraints(
+            maxWidth: Responsive.contentWidth(context),
+          ),
           child: RefreshIndicator(
             onRefresh: vm.load,
             child: ListView(
@@ -67,16 +71,11 @@ class AppointmentListBody extends StatelessWidget {
         ];
       case AppointmentListStatus.error:
         return [
-          const SizedBox(height: AppSpacing.lg),
-          Icon(Icons.cloud_off_outlined, size: 48, color: context.colors.error),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            vm.errorMessage!,
-            textAlign: TextAlign.center,
-            style: context.typography.body,
+          LoadErrorView(
+            error: vm.error,
+            message: vm.errorMessage!,
+            onRetry: vm.load,
           ),
-          const SizedBox(height: AppSpacing.lg),
-          AppButton(label: 'Tentar novamente', onPressed: vm.load),
         ];
       case AppointmentListStatus.ready:
         if (vm.isEmpty) {
@@ -95,18 +94,23 @@ class AppointmentListBody extends StatelessWidget {
             ],
           ];
         }
+        // Em tela larga (web), os cards ficam em duas colunas.
         return [
-          for (final a in vm.items) ...[
-            AppointmentCard(
-              doctorName: a.doctorName,
-              specialty: a.specialtyName,
-              date: DateFormatter.shortDate(a.startsAt),
-              time: 'Às ${a.time}',
-              status: a.status.label,
-              footer: footerBuilder?.call(a),
-            ),
-            const SizedBox(height: AppSpacing.md),
-          ],
+          AdaptiveGrid(
+            columns: Responsive.isWide(context) ? 2 : 1,
+            children: [
+              for (final a in vm.items)
+                AppointmentCard(
+                  doctorName: a.doctorName,
+                  specialty: a.specialtyName,
+                  date: DateFormatter.shortDate(a.startsAt),
+                  time: 'Às ${a.time}',
+                  status: a.status.label,
+                  footer: footerBuilder?.call(a),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
         ];
     }
   }

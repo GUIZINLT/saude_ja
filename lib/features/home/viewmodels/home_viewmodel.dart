@@ -31,6 +31,7 @@ class HomeViewModel extends ChangeNotifier {
 
   HomeStatus _status = HomeStatus.loading;
   String? _errorMessage;
+  ApiException? _error;
   List<Specialty> _specialties = const [];
   List<Doctor> _featuredDoctors = const [];
   Appointment? _nextAppointment;
@@ -45,6 +46,10 @@ class HomeViewModel extends ChangeNotifier {
 
   HomeStatus get status => _status;
   String? get errorMessage => _errorMessage;
+
+  /// Erro da API ao carregar (para a tela saber se foi falta de
+  /// conexão ou servidor fora do ar). null em erros de outro tipo.
+  ApiException? get error => _error;
   String get firstName => _auth.currentUser?.firstName ?? 'paciente';
 
   /// Especialidades mostradas na Home.
@@ -64,6 +69,7 @@ class HomeViewModel extends ChangeNotifier {
     if (_status != HomeStatus.ready) {
       _status = HomeStatus.loading;
       _errorMessage = null;
+      _error = null;
       _notify();
     }
     try {
@@ -77,12 +83,15 @@ class HomeViewModel extends ChangeNotifier {
       _nextAppointment = results[2] as Appointment?;
       _status = HomeStatus.ready;
       _errorMessage = null;
+      _error = null;
     } on ApiException catch (e) {
       _status = HomeStatus.error;
       _errorMessage = e.message;
+      _error = e;
     } catch (_) {
       _status = HomeStatus.error;
       _errorMessage = 'Não foi possível carregar a tela. Tente novamente.';
+      _error = null;
     }
     _notify();
   }
