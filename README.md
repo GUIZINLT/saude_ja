@@ -11,11 +11,11 @@ O projeto tem **design system próprio** em pacote separado (tokens, temas claro
 
 ## Protótipo
 
-Antes do código, as telas principais foram prototipadas com a identidade visual do app (verde e branco, fonte Inter). Cada tela está em [`docs/prototipo/`](docs/prototipo) como HTML, que abre em qualquer navegador, e como imagem.
+Antes do código, as telas principais foram prototipadas com a identidade visual do app (verde e branco, fonte Inter). Na versão 1.1.0 o protótipo foi atualizado com o que o app ganhou depois: o logo do ícone, o botão de tema e o menu do perfil no canto de cima, o cadastro com CPF, data de nascimento e sexo biológico e a tela de Perfil. Cada tela está em [`docs/prototipo/`](docs/prototipo) como HTML, que abre em qualquer navegador, e como imagem.
 
-| Login | Cadastro | Home | Especialidades | Agendamento |
-|:---:|:---:|:---:|:---:|:---:|
-| <img src="docs/prototipo/01_login.png" width="150"> | <img src="docs/prototipo/02_cadastro.png" width="150"> | <img src="docs/prototipo/03_home.png" width="150"> | <img src="docs/prototipo/04_especialidades.png" width="150"> | <img src="docs/prototipo/05_agendamento.png" width="150"> |
+| Login | Cadastro | Home | Especialidades | Agendamento | Perfil |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| <img src="docs/prototipo/01_login.png" width="130"> | <img src="docs/prototipo/02_cadastro.png" width="130"> | <img src="docs/prototipo/03_home.png" width="130"> | <img src="docs/prototipo/04_especialidades.png" width="130"> | <img src="docs/prototipo/05_agendamento.png" width="130"> | <img src="docs/prototipo/06_perfil.png" width="130"> |
 
 ## Telas do app
 

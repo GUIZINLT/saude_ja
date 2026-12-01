@@ -411,7 +411,7 @@ packages:
       path: "packages/saude_ja_design_system"
       relative: true
     source: path
-    version: "1.0.0"
+    version: "1.1.0"
   shared_preferences:
     dependency: "direct main"
     description:

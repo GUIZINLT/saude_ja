@@ -5,7 +5,7 @@ Todas as mudanças relevantes do SaúdeJá ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.1.0] - 2026-12-01
 
 ### Adicionado
 
@@ -30,6 +30,8 @@ e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/
 - Cadastro com CPF (dígitos verificadores conferidos, sem repetir conta),
   data de nascimento e sexo biológico (Feminino ou Masculino). No Perfil,
   a data de nascimento aparece com a idade, só para leitura.
+- Protótipo atualizado (`docs/prototipo/`): logo, tema e menu do perfil
+  no canto, cadastro com os campos novos e a tela de Perfil.
 - Componente `AppLogo`: o mesmo desenho do ícone do app e do site no
   Login, no menu lateral, na tela de abertura e no Sample App. Favicon de
   192 px para a aba ficar nítida.
@@ -130,7 +132,7 @@ e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/
   (`AppButton`, `AppTextField`, `AppCard`, `SpecialtyCard`, `DoctorCard`,
   `AppointmentCard`) com Sample App.
 
-[Não lançado]: https://github.com/GUIZINLT/saude_ja/compare/v1.0.1...HEAD
+[1.1.0]: https://github.com/GUIZINLT/saude_ja/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/GUIZINLT/saude_ja/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/GUIZINLT/saude_ja/compare/ba424a9...v1.0.0
 [0.3.0]: https://github.com/GUIZINLT/saude_ja/compare/91f416a...ba424a9
