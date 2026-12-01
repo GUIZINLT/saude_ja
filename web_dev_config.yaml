@@ -1,0 +1,7 @@
+# Servidor de desenvolvimento da web (flutter run -d chrome / web-server).
+#
+# Porta fixa: o navegador guarda os dados (localStorage) por endereço e
+# porta. Sem isso, cada execução usa uma porta diferente e o banco local
+# do mock (cadastros, consultas e edições do perfil) parece ter sumido.
+server:
+  port: 5000
