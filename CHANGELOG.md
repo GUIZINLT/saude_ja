@@ -92,7 +92,7 @@ e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/
   `AppointmentCard`) com Sample App.
 
 [1.0.1]: https://github.com/GUIZINLT/saude_ja/compare/v1.0.0...v1.0.1
-[1.0.0]: https://github.com/GUIZINLT/saude_ja/compare/52024fb...v1.0.0
-[0.3.0]: https://github.com/GUIZINLT/saude_ja/compare/af4cd19...52024fb
-[0.2.0]: https://github.com/GUIZINLT/saude_ja/compare/1d01217...af4cd19
+[1.0.0]: https://github.com/GUIZINLT/saude_ja/compare/ba424a9...v1.0.0
+[0.3.0]: https://github.com/GUIZINLT/saude_ja/compare/91f416a...ba424a9
+[0.2.0]: https://github.com/GUIZINLT/saude_ja/compare/1d01217...91f416a
 [0.1.0]: https://github.com/GUIZINLT/saude_ja/commit/1d01217
