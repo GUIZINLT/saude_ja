@@ -5,6 +5,12 @@ Todas as mudanças relevantes do SaúdeJá ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/)
 e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Removido
+
+- Licença MIT.
+
 ## [1.1.0] - 2026-12-01
 
 ### Adicionado
@@ -132,6 +138,7 @@ e as versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/
   (`AppButton`, `AppTextField`, `AppCard`, `SpecialtyCard`, `DoctorCard`,
   `AppointmentCard`) com Sample App.
 
+[Não lançado]: https://github.com/GUIZINLT/saude_ja/compare/v1.1.0...HEAD
 [1.1.0]: https://github.com/GUIZINLT/saude_ja/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/GUIZINLT/saude_ja/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/GUIZINLT/saude_ja/compare/ba424a9...v1.0.0

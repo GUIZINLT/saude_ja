@@ -1,7 +1,6 @@
 # SaúdeJá
 
 [![CI](https://github.com/GUIZINLT/saude_ja/actions/workflows/ci.yml/badge.svg)](https://github.com/GUIZINLT/saude_ja/actions/workflows/ci.yml)
-[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-137E66.svg)](LICENSE)
 
 <img src="assets/brand/icon.png" width="96" align="right" alt="Ícone do SaúdeJá">
 
@@ -278,8 +277,6 @@ dart run flutter_native_splash:create
 - GitHub Actions para integração contínua
 - Material 3
 
-## Histórico de versões e licença
+## Histórico de versões
 
 As mudanças de cada versão estão no [CHANGELOG](CHANGELOG.md).
-
-Distribuído sob a [licença MIT](LICENSE).
